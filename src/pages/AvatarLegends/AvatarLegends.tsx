@@ -805,6 +805,7 @@ type CharacterState = {
   stats: Record<string, number>;
   /** Two-principle balance track. One side rises while the other falls. */
   balance: BalanceState;
+  balanceCenter?: number;
   conditions: Record<string, boolean>;
   statuses: Record<string, boolean>;
   fatigue: boolean[];
@@ -830,6 +831,8 @@ type AvatarClassData = {
   classMoves?: unknown;
   opposingPrinciples?: unknown;
   startingStats?: unknown;
+  startingBalance?: number;
+  startingCenter?: number;
   advancedTechnique?: unknown;
   growthQuestion?: unknown;
   historyQuestions?: unknown;
@@ -1140,7 +1143,17 @@ function applyClassDataToCharacter(
   return {
     ...character,
     className,
-    balance: normalizeBalanceState(character.balance, leftPrinciple, rightPrinciple),
+    balance: normalizeBalanceState(
+      className !== character.className
+        ? (classData?.startingBalance ?? character.balance)
+        : character.balance,
+      leftPrinciple,
+      rightPrinciple,
+    ),
+    balanceCenter:
+      className !== character.className
+        ? (classData?.startingCenter ?? 0)
+        : (character.balanceCenter ?? 0),
     stats: coerceStartingStats(classData),
     classMoves: [...classMoves, ...customMoves],
     techniques: dedupeTechniques(
