@@ -808,6 +808,7 @@ type CharacterState = {
   balanceCenter?: number;
   conditions: Record<string, boolean>;
   statuses: Record<string, boolean>;
+  growth: boolean[];
   fatigue: boolean[];
   gears: number;
   tempFatigue: boolean[];
@@ -911,6 +912,17 @@ function createBalanceState(
   };
 }
 
+function normalizeGrowth(value?: unknown): boolean[] {
+  return Array.from({ length: 5 }, (_, index) => Array.isArray(value) && value[index] === true);
+}
+
+function toggleGrowth(character: CharacterState, index: number): CharacterState {
+  return {
+    ...character,
+    growth: character.growth.map((marked, i) => (i === index ? !marked : marked)),
+  };
+}
+
 /** Starter values for an empty local sheet. Signed-in "new character" flows
  *  use `createRandomAvatarLegendsCharacter` below so they do not clone Qi
  *  Gong's specific biography into new Convex rows. */
@@ -925,6 +937,7 @@ const defaultCharacter: CharacterState = {
   balance: createBalanceState(),
   conditions: {},
   statuses: {},
+  growth: normalizeGrowth(),
   fatigue: [false, false, false, false, false],
   gears: 0,
   tempFatigue: [],
@@ -1184,6 +1197,7 @@ function createRandomAvatarLegendsCharacter(classData?: AvatarClassData | null):
     },
     conditions: {},
     statuses: {},
+    growth: normalizeGrowth(),
     fatigue: [false, false, false, false, false],
     tempFatigue: [],
     historyAnswers: {},
@@ -1428,6 +1442,7 @@ function deserializeAvatarLegendsCharacter(raw: unknown): CharacterState {
       gears: innerCandidate.gears,
     }),
     balance: normalizeBalanceState(innerCandidate.balance),
+    growth: normalizeGrowth(innerCandidate.growth),
     historyAnswers,
     classTrait,
     selectedClassMoveKeys: normalizeClassMoveSelections(innerCandidate.selectedClassMoveKeys),
@@ -5412,6 +5427,17 @@ function CharacterPane() {
             ? avatarClass.growthQuestion
             : 'Your class growth question will appear here once class data is available.'}
         </CharacterInfoSection>
+        <Stack direction="row" role="group" aria-label="Growth" justifyContent="center">
+          {character.growth.map((marked, index) => (
+            <MuiCheckbox
+              key={index}
+              checked={marked}
+              inputProps={{ 'aria-label': `Growth box ${index + 1}` }}
+              onChange={() => setCharacter((prev) => toggleGrowth(prev, index))}
+              sx={{ width: 44, height: 44, color: brown, '&.Mui-checked': { color: bookAccent } }}
+            />
+          ))}
+        </Stack>
       </Panel>
 
       <Panel>
