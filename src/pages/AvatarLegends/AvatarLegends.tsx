@@ -919,7 +919,7 @@ function normalizeGrowth(value?: unknown): boolean[] {
 function toggleGrowth(character: CharacterState, index: number): CharacterState {
   return {
     ...character,
-    growth: character.growth.map((marked, i) => (i === index ? !marked : marked)),
+    growth: normalizeGrowth(character.growth).map((marked, i) => (i === index ? !marked : marked)),
   };
 }
 
@@ -1258,6 +1258,7 @@ function serializeAvatarLegendsCharacter(state: CharacterState) {
   };
   const character = {
     ...legacy,
+    growth: normalizeGrowth(legacy.growth),
     techniques: dedupeTechniques(
       legacy.techniques.map((technique) => withTechniqueFatigue(technique) as Technique),
     ),
@@ -5428,7 +5429,8 @@ function CharacterPane() {
             : 'Your class growth question will appear here once class data is available.'}
         </CharacterInfoSection>
         <Stack direction="row" role="group" aria-label="Growth" justifyContent="center">
-          {character.growth.map((marked, index) => (
+          {/* Older IndexedDB slots can render before Convex loads a normalized character. */}
+          {normalizeGrowth(character.growth).map((marked, index) => (
             <MuiCheckbox
               key={index}
               checked={marked}

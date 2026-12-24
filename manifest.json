@@ -9,7 +9,7 @@
   "background_color": "#182237",
   "display": "standalone",
   "orientation": "portrait",
-  "pwa_version": "2026.12.23.01",
+  "pwa_version": "2026.12.24.01",
   "icons": [
     {
       "src": "pwa-192x192.png",
