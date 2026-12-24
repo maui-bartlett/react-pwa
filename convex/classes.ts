@@ -726,6 +726,43 @@ function normalizeClassInfo(classInfo: Record<string, unknown>) {
   return next;
 }
 
+// Import a single playbook without deleting other classes or changing their IDs.
+// npx convex run classes:addAvatarLegendsClass "$(cat the-adrift.json)"
+export const addAvatarLegendsClass = internalMutation({
+  args: { playbook: v.any() },
+  handler: async (ctx, { playbook }) => {
+    const raw = stripExtractedText(playbook);
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
+      throw new Error('Expected an Avatar Legends playbook');
+    }
+    const data = normalizeClassInfo(raw as Record<string, unknown>);
+    const { className, opposingPrinciples, classMoves, startingStats } = data;
+    if (
+      typeof className !== 'string' ||
+      !className ||
+      !Array.isArray(opposingPrinciples) ||
+      opposingPrinciples.length !== 2 ||
+      !Array.isArray(classMoves) ||
+      !classMoves.length ||
+      !startingStats ||
+      typeof startingStats !== 'object'
+    ) {
+      throw new Error('Missing class name, principles, moves or starting stats');
+    }
+    const existing = await ctx.db
+      .query('classes')
+      .withIndex('by_classMetaGameSystem_className', (q) =>
+        q.eq('class.meta.gameSystem', AVATAR_LEGENDS_GAME_SYSTEM).eq('class.className', className),
+      )
+      .unique();
+    if (existing) return { inserted: false, id: existing._id };
+    const id = await ctx.db.insert('classes', {
+      class: { ...data, meta: { gameSystem: AVATAR_LEGENDS_GAME_SYSTEM } },
+    });
+    return { inserted: true, id };
+  },
+});
+
 export const replaceAvatarLegendsClasses = internalMutation({
   args: { classes: v.array(v.any()) },
   handler: async (ctx, args) => {
@@ -922,6 +959,8 @@ export const listDungeonsAndDragonsClasses = query({
 // keyed by the technique name. Descriptive first line + condensed mechanics,
 // matching the canon technique summaries in gameSystems.ts.
 export const AVATAR_LEGENDS_CLASS_TECHNIQUE_SUMMARIES: Record<string, string> = {
+  'Harmless Pins':
+    'Pin a target’s clothing to a wall.\nInflict Impaired, or Trapped if the target is already Impaired.',
   'Pinpoint Aim':
     'Line up a perfect shot.\nBecome Prepared; next exchange if you A&A, roll with Focus or Passion. Strike costs no fatigue to choose what it inflicts.',
   'Tag Team':
